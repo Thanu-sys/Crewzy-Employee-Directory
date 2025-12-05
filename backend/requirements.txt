@@ -1,0 +1,17 @@
+fastapi==0.123.5
+uvicorn==0.32.0
+psycopg2-binary==2.9.9
+pydantic[email]==2.9.2
+python-jose[cryptography]==3.5.0
+python-dotenv==1.0.1
+pytest==8.3.3
+requests==2.32.3
+passlib==1.7.4
+python-multipart==0.0.9
+httpx==0.28.1
+argon2-cffi==23.1.0
+
+
+
+
+

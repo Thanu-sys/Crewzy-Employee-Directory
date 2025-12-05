@@ -1,0 +1,73 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: crewzy_db_dev
+    environment:
+      POSTGRES_DB: crewzy
+      POSTGRES_USER: crewzy
+      POSTGRES_PASSWORD: crewzy123
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: crewzy_backend_dev
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PYTHONPATH: /app
+      POSTGRES_DB: crewzy
+      POSTGRES_USER: crewzy
+      POSTGRES_PASSWORD: crewzy123
+      POSTGRES_HOST: crewzy_db_dev
+      POSTGRES_PORT: 5432
+      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-prod}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app:/app/app                    # ✅ Hot reload for Python code
+      - ./backend/tests:/app/tests                # ✅ Hot reload for tests
+    networks:
+      - crewzy-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile                      # ✅ Use dev Dockerfile for hot reload
+    container_name: crewzy_frontend_dev
+    depends_on:
+      - backend
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src                   # ✅ Hot reload for React components
+      - ./frontend/index.html:/app/index.html     # ✅ Hot reload for HTML
+      - ./frontend/vite.config.js:/app/vite.config.js
+      - ./frontend/tailwind.config.js:/app/tailwind.config.js
+      - ./frontend/postcss.config.js:/app/postcss.config.js
+    networks:
+      - crewzy-network
+
+volumes:
+  pgdata_dev:
+
+networks:
+  crewzy-network:
+    driver: bridge
